@@ -24,7 +24,7 @@ DEFAULTS = {
     "talkMode": "hold",         # hold | toggle
     "ptzSpeed": 32,
     "sirenSeconds": 30,
-    "gridLive": False,
+    "gridLive": True,          # Übersicht mit Livebildern (je Kamera ein Sub-Stream)
     "gridSeconds": 2,
     "autoUpdate": True,
     "lastUpdateCheck": 0,

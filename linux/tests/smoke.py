@@ -82,6 +82,7 @@ def show_window():
 def grid():
     app.window.set_mode("grid")
     assert app.window.stack.get_visible_child_name() == "grid"
+    assert all(t["player"] is not None for t in app.window.grid_tiles.values())
 
 
 @step

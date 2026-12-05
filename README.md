@@ -152,6 +152,7 @@ sudo zypper install --allow-unsigned-rpm ./reolink-kamera-*.noarch.rpm
   einen Autostart-Eintrag an.
 - **H.265-Kameras unter Fedora:** Der H.265-Decoder liegt in RPM Fusion (`sudo dnf install gstreamer1-libav`).
   Mit dem Sub-Stream (H.264) geht es auch ohne.
+- Die Übersicht zeigt alle Kameras live (je ein Sub-Stream, stumm); abschaltbar in den Einstellungen.
 - Vollbild mit F11, Gegensprechen braucht ein Mikrofon (PulseAudio/PipeWire).
 - Einstellungen liegen in `~/.config/reolink-kamera/config.json` (nur für den eigenen Benutzer lesbar).
 

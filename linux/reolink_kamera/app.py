@@ -707,17 +707,22 @@ class MainWindow(Gtk.ApplicationWindow):
 
     # ================================================================ Übersicht
     def _start_grid(self):
+        self._stop_grid()
         for c in self.grid.get_children():
             self.grid.remove(c)
         self.grid_tiles = {}
+        live = self.config.get("gridLive")
+        tw, th = self._grid_tile_size()
         for cam in self.config.cameras():
             ev = Gtk.EventBox()
             ov = Gtk.Overlay()
+            stack = Gtk.Stack()
+            stack.set_size_request(tw, th)
             img = Gtk.Image()
-            img.set_size_request(320, 180)
+            stack.add_named(img, "snap")
             frame = Gtk.Box()
             frame.get_style_context().add_class("tile")
-            frame.add(img)
+            frame.pack_start(stack, True, True, 0)
             ov.add(frame)
             name = Gtk.Label(label=cam_name(cam))
             name.get_style_context().add_class("tile-name")
@@ -729,39 +734,72 @@ class MainWindow(Gtk.ApplicationWindow):
             ev.add(ov)
             ev.connect("button-release-event", lambda _w, _e, cid=cam["id"]: self.show_camera(cid, force=True))
             self.grid.add(ev)
-            self.grid_tiles[cam["id"]] = (img, frame, ReolinkApi(cam))
+            tile = {"img": img, "frame": frame, "stack": stack, "api": ReolinkApi(cam), "player": None,
+                    "live": False, "busy": False, "size": (tw, th)}
+            self.grid_tiles[cam["id"]] = tile
+            if live:
+                self._start_tile_live(cam["id"], tile)
         self.grid.show_all()
         self._grid_refresh()
         self.grid_timer = GLib.timeout_add_seconds(max(1, self.config.get("gridSeconds")), self._grid_refresh)
+
+    def _grid_tile_size(self):
+        w = self.stack.get_allocated_width() or self.get_allocated_width()
+        n = max(1, len(self.config.cameras()))
+        cols = 1 if n == 1 else 2 if n <= 4 else 3
+        tw = max(200, (w - 16 - 8 * (cols - 1)) // cols) if w > 50 else 320
+        return tw, tw * 9 // 16
+
+    def _start_tile_live(self, cid, tile):
+        """Eigener Sub-Stream pro Kachel (stumm); fällt bei Fehlern auf Standbilder zurück."""
+        def playing(key, t=tile):
+            t["live"] = True
+            t["stack"].set_visible_child_name("video")
+
+        def failed(_text, t=tile):
+            t["live"] = False
+            t["stack"].set_visible_child_name("snap")
+
+        pl = Player(playing, failed)
+        pl.set_muted(True)
+        tile["player"] = pl
+        tile["stack"].add_named(pl.widget, "video")
+        remembered = (self.config.rtsp_ok(cid) or "").replace("_main|", "_sub|")
+        pl.play(variants(tile["api"], "sub", remembered or None))
 
     def _stop_grid(self):
         if self.grid_timer:
             GLib.source_remove(self.grid_timer)
             self.grid_timer = 0
+        for t in self.grid_tiles.values():
+            if t.get("player"):
+                t["player"].stop()
+                t["player"] = None
+                t["live"] = False
 
     def _grid_refresh(self):
         if self.mode != "grid" or not self.get_visible():
             return self.mode == "grid"
-        w = self.grid.get_allocated_width()
-        n = max(1, len(self.grid_tiles))
-        cols = 1 if n == 1 else 2 if n <= 4 else 3
-        tw = max(200, (w - 16 - 8 * (cols - 1)) // cols) if w > 50 else 320
-        th = tw * 9 // 16
-        for cid, (img, frame, api) in self.grid_tiles.items():
-            if getattr(api, "_busy", False):
+        size = self._grid_tile_size()
+        for cid, t in self.grid_tiles.items():
+            set_class(t["frame"], "tile-motion", cid in self.motion_cams)
+            if t["size"] != size:   # Fenstergröße geändert
+                t["size"] = size
+                t["stack"].set_size_request(*size)
+            if t["live"] or t["busy"]:
                 continue
-            api._busy = True
-            set_class(frame, "tile-motion", cid in self.motion_cams)
+            t["busy"] = True
 
-            def load(a=api):
+            def load(a=t["api"]):
                 return a.snap(640, 360)
 
-            def done(data, err, i=img, a=api, size=(tw, th)):
-                a._busy = False
-                if err or not data:
+            def done(data, err, tile=t):
+                tile["busy"] = False
+                if err or not data or tile["live"]:
                     return
                 try:
-                    i.set_from_pixbuf(scaled(pixbuf_from_jpeg(data), size[0], size[1], fill=True))
+                    w, h = tile["size"]
+                    tile["img"].set_from_pixbuf(scaled(pixbuf_from_jpeg(data), w, h, fill=True))
                 except Exception:   # noqa: BLE001
                     pass
             run_bg(load, done)
@@ -1092,6 +1130,7 @@ class KameraApp(Gtk.Application):
             self.monitor.stop()
         if self.window:
             self.window.player.stop()
+            self.window._stop_grid()
             self.window._stop_talk()
         if self.held:
             self.release()

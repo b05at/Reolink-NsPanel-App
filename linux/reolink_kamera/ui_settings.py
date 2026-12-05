@@ -82,7 +82,9 @@ class SettingsDialog(Gtk.Dialog):
         r = _section(g, 0, "Livebild")
         r = self._combo(g, r, "Livebild-Qualität", "liveStream", [("sub", "Flüssig (Sub-Stream)"), ("main", "HD (Main-Stream)")])
         r = self._combo(g, r, "Aufnahmen-Qualität", "recStream", [("sub", "Klein (Sub-Stream)"), ("main", "HD (Main-Stream)")])
-        r = self._spin(g, r, "Übersicht: Bild alle … Sekunden", "gridSeconds", 1, 30)
+        r = self._switch(g, r, "Übersicht mit Livebildern", "gridLive",
+                         "Je Kamera ein Sub-Stream (stumm). Aus = Standbilder, spart Rechenleistung und Netz.")
+        r = self._spin(g, r, "Übersicht ohne Livebild: Standbild alle … Sekunden", "gridSeconds", 1, 30)
         r = _section(g, r, "Bewegung & Klingel")
         r = self._combo(g, r, "Auslöser", "trigger", [("off", "Aus"), ("any", "Jede Bewegung"), ("person", "Nur Personen"),
                                                        ("person_vehicle", "Personen und Fahrzeuge")])
