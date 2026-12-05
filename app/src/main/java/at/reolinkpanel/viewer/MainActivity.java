@@ -1196,62 +1196,19 @@ public class MainActivity extends Activity implements MotionService.Listener {
      * Hochformat – Video zwischen Namensleiste und Bedienung, nichts verdeckt.
      */
     private void layoutCall() {
+        // Alle Formate: Video vollflächig, Name oben und Knöpfe unten liegen im Livebild
+        // (mit Verlauf, damit sie lesbar bleiben); im Gespräch blendet die Bedienung aus.
         if (callState == CALL_NONE) return;
         int w = callScreen.getWidth(), h = callScreen.getHeight();
         if (w == 0 || h == 0) return;
         callLayoutDirty = false;
+        callShape = 0;
         float d = getResources().getDisplayMetrics().density;
-        View top = findViewById(R.id.callTop);
-        LinearLayout ctl = (LinearLayout) callControls;
-        FrameLayout.LayoutParams cp = (FrameLayout.LayoutParams) ctl.getLayoutParams();
-        FrameLayout.LayoutParams tp = (FrameLayout.LayoutParams) top.getLayoutParams();
-        int topH = Math.round(60 * d);
-        int shape = w > h * 1.25f ? 1 : h > w * 1.25f ? 2 : 0;
-        callShape = shape;
-        int cardSize = Math.round(58 * d);
-        if (shape == 1) {
-            int col = Math.min(Math.max(Math.round(270 * d), Math.round(w * 0.34f)), Math.round(w * 0.5f));
-            cp.width = col;
-            cp.height = FrameLayout.LayoutParams.MATCH_PARENT;
-            cp.gravity = android.view.Gravity.END | android.view.Gravity.TOP;
-            ctl.setGravity(android.view.Gravity.BOTTOM);
-            ctl.setBackgroundColor(0xFF000000);
-            tp.width = w - col;
-            tp.gravity = android.view.Gravity.START | android.view.Gravity.TOP;
-            // Schnellknöpfe müssen in die Spalte passen
-            int n = Math.max(1, callCards.getChildCount());
-            cardSize = Math.min(cardSize, (col - Math.round(16 * d) * n) / n);
-            setVideoInsets(0, topH, col, 0);
-        } else {
-            cp.width = FrameLayout.LayoutParams.MATCH_PARENT;
-            cp.height = FrameLayout.LayoutParams.WRAP_CONTENT;
-            cp.gravity = android.view.Gravity.BOTTOM;
-            ctl.setGravity(android.view.Gravity.NO_GRAVITY);
-            tp.width = FrameLayout.LayoutParams.MATCH_PARENT;
-            tp.gravity = android.view.Gravity.TOP;
-            if (shape == 2) {
-                ctl.setBackgroundColor(0xFF000000);
-                callControls.setVisibility(View.VISIBLE);
-                handler.removeCallbacks(hideCallControls);
-                ctl.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
-                setVideoInsets(0, topH, 0, ctl.getMeasuredHeight());
-            } else {
-                ctl.setBackgroundColor(0x00000000);   // quadratisch: Video unter der Bedienung wie im Original
-                setVideoInsets(0, 0, 0, 0);
-            }
-        }
-        for (int i = 0; i < callCards.getChildCount(); i++) {
-            View c = callCards.getChildAt(i);
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
-            lp.width = lp.height = cardSize;
-            c.setLayoutParams(lp);
-        }
-        if (shape == 1) {
-            ((LinearLayout.LayoutParams) callCards.getLayoutParams()).bottomMargin = Math.round(24 * d);
-        }
-        ctl.setLayoutParams(cp);
-        top.setLayoutParams(tp);
+        // auf breiten Bildschirmen die Knopfreihe mittig und nicht über die ganze Breite ziehen
+        int maxRow = Math.round(520 * d);
+        int side = w > maxRow ? (w - maxRow) / 2 : 0;
+        callControls.setPadding(side, callControls.getPaddingTop(), side, 0);
+        setVideoInsets(0, 0, 0, 0);
     }
 
     /** Video (Player, VLC, Standbild) auf einen Bereich begrenzen – 0 = vollflächig. */
