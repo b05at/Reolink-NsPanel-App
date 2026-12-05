@@ -89,8 +89,8 @@ public class CameraEditActivity extends Activity {
         });
     }
 
-    @Override protected void onStart() { super.onStart(); AppState.visible++; }
-    @Override protected void onStop() { AppState.visible--; super.onStop(); }
+    @Override protected void onStart() { super.onStart(); AppState.started(); }
+    @Override protected void onStop() { AppState.stopped(this, isChangingConfigurations()); super.onStop(); }
 
     private void fill() {
         etName.setText(cam.name);

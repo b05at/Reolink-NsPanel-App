@@ -130,6 +130,8 @@ public class MainActivity extends Activity implements MotionService.Listener {
     private static final long CALL_END_MS = 10 * 60000;       // Gespräch: spätestens nach 10 Minuten beenden
     private static final long HIDE_AFTER_ANSWER_MS = 1000;    // Bedienung blendet sich im Gespräch aus
     private int callState = CALL_NONE;
+    /** Klingel kam über einer anderen App: nach Auflegen dorthin zurück. */
+    private boolean backToOtherApp;
     private String ringCamId;
     private boolean callSpeaker = true;
     private View callScreen, callControls;
@@ -394,7 +396,7 @@ public class MainActivity extends Activity implements MotionService.Listener {
     @Override
     protected void onStart() {
         super.onStart();
-        AppState.visible++;
+        AppState.started();
         AppState.liveVisible = true;
         started = true;
         cams = Prefs.cameras(this);
@@ -425,7 +427,7 @@ public class MainActivity extends Activity implements MotionService.Listener {
     @Override
     protected void onStop() {
         started = false;
-        AppState.visible--;
+        AppState.stopped(this, isChangingConfigurations());
         AppState.liveVisible = false;
         MotionService.clearListener(this);
         if (sirenOn) setSiren(false);   // Sirene nie unbeaufsichtigt weiterlaufen lassen
@@ -488,6 +490,9 @@ public class MainActivity extends Activity implements MotionService.Listener {
         selectCam(c);
         if (i.getBooleanExtra(MotionService.EXTRA_RING, false)) {
             i.removeExtra(MotionService.EXTRA_RING);
+            backToOtherApp = i.getBooleanExtra(MotionService.EXTRA_FROM_OTHER_APP, false);
+            i.removeExtra(MotionService.EXTRA_FROM_OTHER_APP);
+            MotionService.cancelRingNotification(this);
             startRingAudio();
             ringPending = true;          // Klingel-Oberfläche nach dem Aufbau zeigen
             ringPendingCam = c.id;
@@ -1157,12 +1162,17 @@ public class MainActivity extends Activity implements MotionService.Listener {
     private void endCall() {
         if (callState == CALL_NONE) return;
         boolean back = returnToGrid;
+        boolean other = backToOtherApp;
+        backToOtherApp = false;
         resetCallState();
+        MotionService.cancelRingNotification(this);
         applyVolume();
         updateButtons();
         showControls();
         resetSleepTimer();
         if (back) showGrid();
+        // Klingel kam über einer anderen App: dorthin zurückkehren
+        if (other) moveTaskToBack(true);
     }
 
     private void resetCallState() {

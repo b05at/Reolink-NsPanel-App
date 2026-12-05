@@ -116,12 +116,12 @@ public class RecordingsActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        AppState.visible++;
+        AppState.started();
         NO_THUMB.clear();                 // neue Vorschaubilder seit letztem Besuch berücksichtigen
         adapter.notifyDataSetChanged();
     }
 
-    @Override protected void onStop() { AppState.visible--; super.onStop(); }
+    @Override protected void onStop() { AppState.stopped(this, isChangingConfigurations()); super.onStop(); }
 
     @Override
     protected void onDestroy() {

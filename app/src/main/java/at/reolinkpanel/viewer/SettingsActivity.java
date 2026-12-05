@@ -109,6 +109,16 @@ public class SettingsActivity extends Activity {
             @Override public void onClick(View v) { requestAdmin(); }
         });
         setupUpdates();
+        findViewById(R.id.btnOverlay).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:" + getPackageName())));
+                } catch (ActivityNotFoundException ex) {
+                    Toast.makeText(SettingsActivity.this, "Auf diesem Gerät nicht verfügbar", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
         findViewById(R.id.btnBattery).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { batteryOptimization(); }
         });
@@ -117,9 +127,12 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        AppState.visible++;
+        AppState.started();
         fillCameras();
         fillWebhooks();
+        // ab Android 10 nötig, damit das Klingeln den Anruf-Bildschirm über andere Apps legen darf
+        findViewById(R.id.btnOverlay).setVisibility(android.os.Build.VERSION.SDK_INT >= 29
+                && !Settings.canDrawOverlays(this) ? View.VISIBLE : View.GONE);
         updateScreenHint();
     }
 
@@ -174,7 +187,7 @@ public class SettingsActivity extends Activity {
             camList.addView(empty, new ViewGroup.LayoutParams(-1, -2));
         }
     }
-    @Override protected void onStop() { AppState.visible--; super.onStop(); }
+    @Override protected void onStop() { AppState.stopped(this, isChangingConfigurations()); super.onStop(); }
 
     private void fill() {
         cbChime.setChecked(Prefs.chime(this));

@@ -164,6 +164,7 @@
                 <CheckBox android:id="@+id/cbBoot" style="@style/Option" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Überwachung beim Start automatisch aktivieren" />
                 <CheckBox android:id="@+id/cbOpenBoot" style="@style/Option" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="App beim Start sofort öffnen" />
                 <Button android:id="@+id/btnBattery" style="@style/BarButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/chip" android:text="Von Akku-Optimierung ausnehmen" />
+                <Button android:id="@+id/btnOverlay" style="@style/BarButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/chip" android:text="Klingel über anderen Apps erlauben" android:visibility="gone" />
             </LinearLayout>
 
             <!-- Updates -->

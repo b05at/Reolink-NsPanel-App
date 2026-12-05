@@ -43,7 +43,7 @@ public class PlaybackActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        AppState.visible++;
+        AppState.started();
         String path = getIntent().getStringExtra(EXTRA_PATH);
         if (path == null) { finish(); return; }
         player = new ExoPlayer.Builder(this).build();
@@ -56,7 +56,7 @@ public class PlaybackActivity extends Activity {
 
     @Override
     protected void onStop() {
-        AppState.visible--;
+        AppState.stopped(this, isChangingConfigurations());
         if (player != null) {
             position = player.getCurrentPosition();
             player.release();

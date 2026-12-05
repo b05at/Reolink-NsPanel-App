@@ -35,6 +35,10 @@ public class MotionService extends Service implements SensorEventListener {
     public static final String EXTRA_MOTION = "motion";
     public static final String EXTRA_CAM = "cam";
     public static final String EXTRA_RING = "ring";
+    /** Klingeln kam, während eine andere App vorne war: nach dem Anruf dorthin zurück. */
+    public static final String EXTRA_FROM_OTHER_APP = "fromOtherApp";
+    private static final String RING_CHANNEL = "ring";
+    private static final int RING_NOTIF_ID = 5;
     private static final String CHANNEL = "monitor";
     private static final int NOTIF_ID = 1;
 
@@ -318,12 +322,47 @@ public class MotionService extends Service implements SensorEventListener {
         // Beim Klingeln immer nach vorne holen.
         if (!ring && screenWasOn && AppState.visible > 0) return;
         if (ring && AppState.liveVisible) return;   // Livebild wechselt selbst auf die Klingel
+        boolean fromOther = ring && AppState.visible == 0 && AppState.otherAppInFront;
         Intent i = new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                 .putExtra(EXTRA_MOTION, true)
                 .putExtra(EXTRA_CAM, cam.id)
-                .putExtra(EXTRA_RING, ring);
+                .putExtra(EXTRA_RING, ring)
+                .putExtra(EXTRA_FROM_OTHER_APP, fromOther);
         startActivity(i);
+        // Ab Android 10 dürfen Apps aus dem Hintergrund nur mit "Über anderen Apps einblenden"
+        // direkt starten – sonst als Anruf-Benachrichtigung mit Vollbild-Intent
+        if (ring && android.os.Build.VERSION.SDK_INT >= 29 && !android.provider.Settings.canDrawOverlays(this)) {
+            postRingNotification(cam, i);
+        }
+    }
+
+    /** Anruf-Benachrichtigung (Vollbild-Intent) – zeigt den Anruf-Bildschirm über jeder App. */
+    private void postRingNotification(Cam cam, Intent i) {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        NotificationChannel ch = new NotificationChannel(RING_CHANNEL, "Türklingel", NotificationManager.IMPORTANCE_HIGH);
+        ch.setSound(null, null);   // Gong spielt die App selbst
+        nm.createNotificationChannel(ch);
+        PendingIntent pi = PendingIntent.getActivity(this, 7, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification n = new Notification.Builder(this, RING_CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_cam)
+                .setContentTitle("Es klingelt")
+                .setContentText(cam.displayName())
+                .setCategory(Notification.CATEGORY_CALL)
+                .setFullScreenIntent(pi, true)
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .setTimeoutAfter(60000)
+                .build();
+        nm.notify(RING_NOTIF_ID, n);
+    }
+
+    /** Anruf-Benachrichtigung entfernen (Anruf-Bildschirm ist offen oder beendet). */
+    static void cancelRingNotification(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm != null) nm.cancel(RING_NOTIF_ID);
     }
 
     private void playChime() {

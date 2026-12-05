@@ -95,6 +95,7 @@ Beim Läuten öffnet sich ein Anruf-Bildschirm nach dem Vorbild von [ks-reolink-
 - unten **Annehmen**, **Lautsprecher**, **Auflegen**; ein Ring um Auflegen zeigt, wann der Bildschirm unbeantwortet schließt (1 Minute, Berührung startet neu)
 - nach dem Annehmen: **Mikrofon** (gedrückt halten bzw. freihändig je nach Einstellung), **Lautsprecher**, **Beenden**; die Bedienung blendet sich nach 1 s aus, Antippen holt sie zurück; Gespräche enden spätestens nach 10 Minuten
 - Farben ohne Rot/Grün: Annehmen blau, Auflegen bernstein
+- erscheint **über jeder App** (z. B. Dashboard oder Bildschirmschoner); nach dem Auflegen kehrt das Panel zur vorherigen App zurück. Ab Android 10 dafür unter ⚙ → *Gerätestart* „Klingel über anderen Apps erlauben“ tippen (auf dem NSPanel Pro mit Android 8 nicht nötig)
 - passt sich dem Bildschirm an: quadratisch (NSPanel Pro) Video vollflächig mit Bedienung darüber, Querformat Video links und Bedienung als Spalte rechts, Hochformat Video zwischen Namensleiste und Bedienung; auch beim Drehen
 
 ## Gegensprechen
