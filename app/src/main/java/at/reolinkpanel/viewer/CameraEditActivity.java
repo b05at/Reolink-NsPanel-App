@@ -34,6 +34,19 @@ public class CameraEditActivity extends Activity {
         etHost = findViewById(R.id.etHost);
         etUser = findViewById(R.id.etUser);
         etPass = findViewById(R.id.etPass);
+        // Augen-Knopf: Passwort ein-/ausblenden
+        final android.widget.ImageButton btnShowPass = findViewById(R.id.btnShowPass);
+        btnShowPass.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean hidden = etPass.getTransformationMethod() instanceof android.text.method.PasswordTransformationMethod;
+                int cursor = etPass.getSelectionEnd();
+                etPass.setTransformationMethod(hidden ? null
+                        : android.text.method.PasswordTransformationMethod.getInstance());
+                if (cursor >= 0) etPass.setSelection(Math.min(cursor, etPass.length()));
+                btnShowPass.setImageResource(hidden ? R.drawable.ic_visibility_off : R.drawable.ic_visibility);
+                btnShowPass.setContentDescription(hidden ? "Passwort verbergen" : "Passwort anzeigen");
+            }
+        });
         etHttpPort = findViewById(R.id.etHttpPort);
         etRtspPort = findViewById(R.id.etRtspPort);
         etRtspPath = findViewById(R.id.etRtspPath);
