@@ -126,6 +126,35 @@ Unter ⚙ → *Bildschirm*:
 
 Die App probiert automatisch mehrere RTSP-Varianten (`Preview_01_sub`, `h264Preview_01_sub`, `h265Preview_01_sub`, jeweils per TCP und UDP) und merkt sich die funktionierende. Alternativ unter ⚙ → Kamera → *Erweitert* die komplette RTSP-URL eintragen, die z. B. in einer anderen App funktioniert. Der Verbindungstest prüft jetzt auch RTSP (Livebild). Meldet er „RTSP ausgeschaltet“, in der Reolink-App unter *Einstellungen → Netzwerk → Erweitert → Server-Einstellungen* RTSP aktivieren. Bis das Livebild läuft, zeigt die App sekündlich aktualisierte Standbilder.
 
+## Linux (Debian/Ubuntu und Fedora/openSUSE)
+
+Unter jedem Release liegen neben `Kamera.apk` auch `reolink-kamera_<Version>_all.deb` und
+`reolink-kamera-<Version>-1.noarch.rpm`. Die Linux-Version kann dasselbe wie die App: Livebild,
+Übersicht, Aufnahmen mit Vorschaubildern, Klingel-Anruf mit Gegensprechen, Sirene, Scheinwerfer,
+Schwenken/Neigen, Türschloss und Webhooks.
+
+```sh
+# Debian / Ubuntu
+sudo apt install ./reolink-kamera_*_all.deb
+# Fedora
+sudo dnf install ./reolink-kamera-*.noarch.rpm
+# openSUSE
+sudo zypper install --allow-unsigned-rpm ./reolink-kamera-*.noarch.rpm
+```
+
+- **Keine eingebetteten Bibliotheken:** Das Paket enthält nur den Programmcode (Python). Python, GTK 3,
+  GStreamer und python3-cryptography kommen als Abhängigkeiten aus den Paketquellen der Distribution
+  und werden mit `apt upgrade` bzw. `dnf upgrade` aktualisiert.
+- **Updater:** Einstellungen → Updates (oder automatisch einmal täglich). Das neue `.deb`/`.rpm` wird von
+  GitHub geladen und über apt/dnf/zypper installiert – die Passwortabfrage kommt von polkit.
+- **Hintergrundbetrieb:** Fenster schließen versteckt es nur; beim Klingeln kommt es nach vorne (über
+  anderen Fenstern) mit Benachrichtigung und Gong. Beenden mit Strg+Q. „Beim Anmelden starten“ legt
+  einen Autostart-Eintrag an.
+- **H.265-Kameras unter Fedora:** Der H.265-Decoder liegt in RPM Fusion (`sudo dnf install gstreamer1-libav`).
+  Mit dem Sub-Stream (H.264) geht es auch ohne.
+- Vollbild mit F11, Gegensprechen braucht ein Mikrofon (PulseAudio/PipeWire).
+- Einstellungen liegen in `~/.config/reolink-kamera/config.json` (nur für den eigenen Benutzer lesbar).
+
 ## Hinweise
 
 - **Display aus:** Nach Ende der Bewegung und Ablauf der Anzeigedauer geht das Display gemäß dem System-Bildschirm-Timeout des Panels aus.

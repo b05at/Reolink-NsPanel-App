@@ -1,4 +1,4 @@
-name: APK bauen
+name: APK und Linux-Pakete bauen
 
 on:
   push:
@@ -9,8 +9,10 @@ permissions:
   contents: write   # zum Anlegen der Releases
 
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@v5
 
@@ -36,7 +38,6 @@ jobs:
         run: |
           VERSION=$(grep -m1 "versionName" app/build.gradle | sed -E "s/.*'([^']+)'.*/\1/")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION-build$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/debug/app-debug.apk Kamera.apk
 
       - uses: actions/upload-artifact@v6
@@ -44,13 +45,86 @@ jobs:
           name: Kamera-APK
           path: Kamera.apk
 
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Werkzeuge und Laufzeit-Pakete der Distribution
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm dpkg-dev xvfb xauth dbus-x11 \
+            python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-gtk3 gstreamer1.0-libav \
+            python3-cryptography librsvg2-common
+
+      - name: Syntax prüfen
+        run: /usr/bin/python3 -m compileall -q linux/reolink_kamera linux/tests
+
+      - name: UI-Rauchtest (Xvfb)
+        run: dbus-run-session -- xvfb-run -a /usr/bin/python3 linux/tests/smoke.py
+
+      - name: Pakete bauen
+        run: |
+          VERSION=$(grep -m1 "versionName" app/build.gradle | sed -E "s/.*'([^']+)'.*/\1/")
+          linux/packaging/build.sh "$VERSION" dist
+
+      - name: .deb über apt installieren und prüfen
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          reolink-kamera --version
+          /usr/bin/python3 linux/tests/deps_check.py
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Kamera-Linux
+          path: dist/*
+
+  # Installation auf frischen Systemen: Abhängigkeiten kommen nur aus apt bzw. dnf.
+  distro-test:
+    needs: linux
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:stable
+            install: apt-get update && apt-get install -y ./pkg/*.deb
+          - image: fedora:latest
+            install: dnf install -y ./pkg/*.rpm
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: Kamera-Linux
+          path: pkg
+      - name: Installieren (${{ matrix.image }})
+        run: ${{ matrix.install }}
+      - name: Prüfen
+        run: |
+          reolink-kamera --version
+          python3 linux/tests/deps_check.py
+
+  release:
+    needs: [apk, linux, distro-test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          path: out
+          merge-multiple: true
+
       # Jede Version als Release – Download ohne Anmeldung, ohne ZIP.
       - name: Release veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.apk.outputs.version }}
         run: |
-          gh release create "${{ steps.ver.outputs.tag }}" Kamera.apk \
-            --title "Kamera ${{ steps.ver.outputs.version }} (Build ${{ github.run_number }})" \
+          ls -l out
+          gh release create "v$VERSION-build$GITHUB_RUN_NUMBER" out/Kamera.apk out/*.deb out/*.rpm \
+            --title "Kamera $VERSION (Build ${{ github.run_number }})" \
             --notes "$(git log -1 --pretty=%B | grep -v -E '^(Co-Authored-By|Claude-Session):')" \
             --target "${{ github.sha }}" \
             --latest

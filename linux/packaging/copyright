@@ -1,0 +1,11 @@
+Kamera (reolink-kamera) – Linux-Version der Reolink-NsPanel-App
+Quelle: https://github.com/b05at/Reolink-NsPanel-App
+
+Die Gegensprechfunktion (reolink_kamera/baichuan.py) ist eine Python-Portierung
+von Code aus ks-reolink-doorbell-intercom (https://github.com/patrick11994/ks-reolink-doorbell-intercom),
+lizenziert unter der Apache License 2.0 – siehe LICENSE.ks-reolink-doorbell-intercom und NOTICE.
+
+Die Symbole stammen aus Material Icons (Google), Apache License 2.0.
+
+Laufzeit-Bibliotheken (Python, GTK, GStreamer, cryptography) werden nicht mitgeliefert,
+sondern von der Distribution installiert und aktualisiert.

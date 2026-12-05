@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Kamera
+GenericName=Reolink-Kamera und Türklingel
+Comment=Livebild, Aufnahmen, Türklingel und Gegensprechen für Reolink-Kameras
+Exec=reolink-kamera
+Icon=at.reolinkpanel.Kamera
+Terminal=false
+Categories=AudioVideo;Video;Network;
+Keywords=Reolink;Kamera;Türklingel;Doorbell;RTSP;Camera;
+StartupNotify=true
+StartupWMClass=at.reolinkpanel.Kamera
+X-GNOME-UsesNotifications=true
+Actions=background;
+
+[Desktop Action background]
+Name=Im Hintergrund starten
+Exec=reolink-kamera --background

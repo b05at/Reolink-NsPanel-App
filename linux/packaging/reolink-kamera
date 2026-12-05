@@ -1,0 +1,4 @@
+#!/bin/sh
+# Startet die Kamera-App mit dem System-Python (alle Abhängigkeiten kommen aus apt/dnf).
+export PYTHONPATH="/usr/share/reolink-kamera${PYTHONPATH:+:$PYTHONPATH}"
+exec /usr/bin/python3 -m reolink_kamera "$@"
