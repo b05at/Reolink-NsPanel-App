@@ -681,7 +681,24 @@ public class MainActivity extends Activity implements MotionService.Listener {
         } else {
             boolean hd = !"sub".equals(Prefs.liveStream(this));
             if (hd) {
-                for (String st : new String[]{"ext", "main"}) addPathVariants(a, st);
+                // Der HD-Stream ist bei 4K-Kameras H.265. ExoPlayer kann Reolinks H.265 über RTSP nicht
+                // (Aggregationspakete), daher zuerst VLC – mit Hardware-Dekoder.
+                addVariant("main", a.rtspUrlCustom("Preview_01_main"), true, true);
+                addVariant("main", a.rtspUrlCustom("h265Preview_01_main"), true, true);
+                addVariant("main", a.rtspUrlCustom("Preview_01_main"), true, false);
+                addVariant("main", a.rtspUrlCustom("h264Preview_01_main"), true, true);
+                addVariant("ext", a.rtspUrlCustom("Preview_01_ext"), true, true);
+                addVariant("ext", a.rtspUrlCustom("Preview_01_ext"), true, false);
+                addVariant("main", a.rtspUrlCustom("Preview_01_main"), false, true);
+                String goodHd = Prefs.sp(this).getString("rtspOkHd_" + cam.id, null);
+                if (goodHd != null) {
+                    for (int i = 0; i < candidates.size(); i++) {
+                        if (goodHd.equals(candidates.get(i).key)) {
+                            candidates.add(0, candidates.remove(i));
+                            break;
+                        }
+                    }
+                }
             }
             firstSubIdx = candidates.size();
             addPathVariants(a, "sub");
@@ -806,7 +823,9 @@ public class MainActivity extends Activity implements MotionService.Listener {
         handler.removeCallbacks(stallCheck);
         handler.removeCallbacks(retry);
         hideStatus();
-        if (cam != null) Prefs.sp(this).edit().putString("rtspOk_" + cam.id, v.key).apply();
+        if (cam != null) {
+            Prefs.sp(this).edit().putString(("sub".equals(v.stream) ? "rtspOk_" : "rtspOkHd_") + cam.id, v.key).apply();
+        }
     }
 
     /** Wiedergabe über VLC (libVLC) – hardwarebeschleunigt, wenig CPU. */
@@ -878,7 +897,7 @@ public class MainActivity extends Activity implements MotionService.Listener {
                 // Alle HD-Varianten gescheitert -> dauerhaft auf SD zurück
                 Prefs.sp(this).edit().putString("liveStream", "sub").apply();
                 updateButtons();
-                Toast.makeText(this, "HD kann am Panel nicht abgespielt werden – zurück auf SD.",
+                Toast.makeText(this, "HD lässt sich auf diesem Gerät nicht abspielen – zurück auf SD.",
                         Toast.LENGTH_LONG).show();
             }
             playCandidate();
